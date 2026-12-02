@@ -48,6 +48,7 @@ export const getScraperClient = (
    pagination?: ScraperPagination,
 ): Promise<AxiosResponse|Response> | false => {
    let apiURL = ''; let client: Promise<AxiosResponse|Response> | false = false;
+   let requestBody: Object | null = null;
    const headers: any = {
       'Content-Type': 'application/json',
       'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/42.0.2311.135 Safari/537.36 Edge/12.246',
@@ -73,6 +74,7 @@ export const getScraperClient = (
       // If not URL is generated, stop right here.
       if (scraperApiUrl) {
          apiURL = scraperApiUrl;
+         requestBody = scraper.requestBody ? scraper.requestBody(keyword, settings, countries, pagination) : null;
       } else {
          return false;
       }
@@ -97,7 +99,9 @@ export const getScraperClient = (
       const p = pagination || { start: 0, num: PAGE_SIZE };
       client = axiosClient.get(`https://www.google.com/search?num=${p.num}&start=${p.start}&q=${encodeURI(keyword.keyword)}`);
    } else {
-      client = fetch(apiURL, { method: 'GET', headers });
+      client = requestBody
+         ? fetch(apiURL, { method: 'POST', headers, body: JSON.stringify(requestBody) })
+         : fetch(apiURL, { method: 'GET', headers });
    }
 
    return client;
