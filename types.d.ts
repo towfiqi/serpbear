@@ -270,6 +270,9 @@ interface ScraperSettings {
    headers?(keyword:KeywordType, settings: SettingsType): Object,
    /** Construct the API URL for scraping the data through your Scraper's API */
    scrapeURL?(keyword:KeywordType, settings:SettingsType, countries:countryData, pagination?: ScraperPagination): string,
+   /** For scrapers that fetch Google directly through an HTTP proxy: return the proxy URL to use for this keyword.
+    * When set, scrapeURL must return the Google search URL, and the response HTML is passed to serpExtractor. */
+   proxyURL?(keyword:KeywordType, settings:SettingsType): string,
    /** Custom function to extract the serp result from the scraped data. The extracted data should be @return {scraperExtractedItem[]} */
    serpExtractor?(content:string): scraperExtractedItem[],
 }

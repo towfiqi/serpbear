@@ -34,6 +34,13 @@ const TOTAL_PAGES = 10;
 const PAGE_SIZE = 10;
 
 /**
+ * Whether the scraper fetches Google directly through a proxy (axios response) instead of calling a scraping API (fetch response).
+ */
+const usesProxyClient = (settings:SettingsType, scraper?: ScraperSettings): boolean => {
+   return (settings?.scraper_type === 'proxy' && !!settings.proxy) || !!scraper?.proxyURL;
+};
+
+/**
  * Creates a SERP Scraper client promise based on the app settings.
  * @param {KeywordType} keyword - the keyword to get the SERP for.
  * @param {SettingsType} settings - the App Settings that contains the scraper details
@@ -78,7 +85,13 @@ export const getScraperClient = (
       }
    }
 
-   if (settings && settings.scraper_type === 'proxy' && settings.proxy) {
+   if (scraper?.proxyURL) {
+      // The scraper fetches Google itself through its own proxy gateway (e.g. proxy.monster).
+      const proxyURL = scraper.proxyURL(keyword, settings);
+      if (!proxyURL) { return false; }
+      const axiosClient = axios.create({ headers, httpsAgent: new (HttpsProxyAgent as any)(proxyURL), proxy: false });
+      client = axiosClient.get(apiURL);
+   } else if (settings && settings.scraper_type === 'proxy' && settings.proxy) {
       const axiosConfig: CreateAxiosDefaults = {};
       headers.Accept = 'gzip,deflate,compress;';
       axiosConfig.headers = headers;
@@ -116,7 +129,7 @@ const scrapeSinglePage = async (
    const scraperClient = getScraperClient(keyword, settings, scraperObj, pagination);
    if (!scraperClient) { return { results: [], error: 'No scraper client available' }; }
    try {
-      const res = scraperType === 'proxy' && settings.proxy ? await scraperClient : await scraperClient.then((result:any) => result.json());
+      const res = usesProxyClient(settings, scraperObj) ? await scraperClient : await scraperClient.then((result:any) => result.json());
       const scraperResult = scraperObj?.resultObjectKey && res[scraperObj.resultObjectKey] ? res[scraperObj.resultObjectKey] : '';
       const scrapeResult: string = (scraperResult || res.data || res.html || res.results || '');
       if (res && scrapeResult) {
@@ -313,7 +326,7 @@ export const scrapeKeywordFromGoogle = async (keyword:KeywordType, settings:Sett
 
    let scraperError:any = null;
    try {
-      const res = scraperType === 'proxy' && settings.proxy ? await scraperClient : await scraperClient.then((result:any) => result.json());
+      const res = usesProxyClient(settings, scraperObj) ? await scraperClient : await scraperClient.then((result:any) => result.json());
       const scraperResult = scraperObj?.resultObjectKey && res[scraperObj.resultObjectKey] ? res[scraperObj.resultObjectKey] : '';
       const scrapeResult:string = (scraperResult || res.data || res.html || res.results || '');
       if (res && scrapeResult) {
@@ -328,9 +341,9 @@ export const scrapeKeywordFromGoogle = async (keyword:KeywordType, settings:Sett
       }
    } catch (error:any) {
       refreshedResults.error = scraperError || 'Unknown Error';
-      if (settings.scraper_type === 'proxy' && error && error.response && error.response.statusText) {
+      if (usesProxyClient(settings, scraperObj) && error && error.response && error.response.statusText) {
          refreshedResults.error = `[${error.response.status}] ${error.response.statusText}`;
-      } else if (settings.scraper_type === 'proxy' && error) {
+      } else if (usesProxyClient(settings, scraperObj) && error) {
          refreshedResults.error = error;
       }
 

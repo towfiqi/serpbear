@@ -68,7 +68,7 @@ const ScraperSettings = ({ settings, settingsError, updateSettings }:ScraperSett
             <div className="settings__section__secret mb-5">
                <SecretField
                label='Scraper API Key or Token'
-               placeholder={'API Key/Token'}
+               placeholder={settings.scraper_type === 'proxymonster' ? 'username:password' : 'API Key/Token'}
                value={settings?.scaping_api || ''}
                hasError={settingsError?.type === 'no_api_key'}
                onChange={(value:string) => updateSettings('scaping_api', value)}
