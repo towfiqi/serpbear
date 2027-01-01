@@ -29,6 +29,17 @@ const verifyUser = (req: NextApiRequest, res: NextApiResponse): string => {
       allowedApiRoutes.push('POST:/api/keywords');
    }
 
+   if (process.env.ALLOW_API_MANAGE === 'true') {
+      allowedApiRoutes.push(
+         'POST:/api/keywords',
+         'PUT:/api/keywords',
+         'DELETE:/api/keywords',
+         'POST:/api/domains',
+         'PUT:/api/domains',
+         'DELETE:/api/domains',
+      );
+   }
+
    const verifiedAPI = req.headers.authorization ? req.headers.authorization.substring('Bearer '.length) === process.env.APIKEY : false;
    const accessingAllowedRoute = req.url && req.method && allowedApiRoutes.includes(`${req.method}:${req.url.replace(/\?(.*)/, '')}`);
    console.log(req.method, req.url);
