@@ -77,7 +77,8 @@ const getKeywords = async (req: NextApiRequest, res: NextApiResponse<KeywordsGet
 };
 
 const addKeywords = async (req: NextApiRequest, res: NextApiResponse<KeywordsGetResponse>) => {
-   const { keywords } = req.body;
+   const { keywords, scrape = true } = req.body;
+   const shouldScrape = scrape !== false;
    if (keywords && Array.isArray(keywords) && keywords.length > 0) {
       // const keywordsArray = keywords.replaceAll('\n', ',').split(',').map((item:string) => item.trim());
       const keywordsToAdd: any = []; // QuickFIX for bug: https://github.com/sequelize/sequelize-typescript/issues/936
@@ -92,7 +93,7 @@ const addKeywords = async (req: NextApiRequest, res: NextApiResponse<KeywordsGet
             country,
             city,
             position: 0,
-            updating: true,
+            updating: shouldScrape,
             history: JSON.stringify({}),
             url: '',
             tags: JSON.stringify(tagsArray),
@@ -108,9 +109,11 @@ const addKeywords = async (req: NextApiRequest, res: NextApiResponse<KeywordsGet
          const formattedkeywords = newKeywords.map((el) => el.get({ plain: true }));
          const keywordsParsed: KeywordType[] = parseKeywords(formattedkeywords);
 
-         // Queue the SERP Scraping Process
+         // Queue the SERP Scraping Process unless explicitly deferred (scrape: false)
          const settings = await getAppSettings();
-         refreshAndUpdateKeywords(newKeywords, settings);
+         if (shouldScrape) {
+            refreshAndUpdateKeywords(newKeywords, settings);
+         }
 
          // Update the Keyword Volume
          const { adwords_account_id, adwords_client_id, adwords_client_secret, adwords_developer_token } = settings;
